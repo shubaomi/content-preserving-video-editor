@@ -2038,7 +2038,9 @@ class Director:
             else:
                 self._action_required(
                     "video_use_timeline",
-                    "the selected ASR backend must produce word timestamps before video-use can author the timeline",
+                    "Word timestamps are missing. Hand off the source inventory and a timecoded list of speech "
+                    "and screen actions to retain. Supply a word-timed transcript through the configured ASR "
+                    "adapter or import a verified local transcript, then resume video-use timeline authoring.",
                     [{
                         "owner": "video-use",
                         "capability": "word transcription through configured ASR adapter",
