@@ -42,6 +42,26 @@ guessing, restore it or obtain explicit approval for a condensed version.
 Verify the rendered joins, first/last interaction in each step and legibility
 of the real UI at target viewing size. Duration alone does not pass this gate.
 
+**Trim the abandoned attempt, not the idea.** Read and listen to both sides of
+a restart. When the speaker abandons a clause and restates the same point more
+clearly, join the previous complete thought to the intact restart at natural
+breaths. Do not remove a qualification, example, deliberate pause or unique
+step to make speech sound polished. Review the actual join at 1x, including
+pronoun references, word endings, expression and the remapped captions. No
+caption from the discarded take may linger across the cut.
+
+**Let the recorded window be the main picture.** When the capture already
+contains the app, do not shrink it into another simulated workspace or reserve
+a permanent brand rail. Start with the full window; mask only unrelated private
+details. If a separate presenter track exists, use a small synchronized round
+inset in a quiet corner (often top right); move or omit it if it hides a menu,
+status, click or result. Never substitute a still or duplicate a baked-in face.
+For mobile legibility, show where the target lives, then enlarge the real
+control, typed text or feedback for the explanation, hold through the result
+and return to context. Follow the instructional action, not every cursor move;
+map the pointer with the same transform as the screen. Check the exported full
+window, zoom, result and return at phone scale; simulation is not device QA.
+
 ## FunClip and FunASR
 
 Use as an optional Chinese backend when product hotwords, multiple speakers, emotion/audio-event labels, transcript-selected candidate ranges, or local browser review are valuable. Its result is a transcript or candidate EDL. Under `preserve` mode, never execute a deletion merely because FunClip proposed it.
