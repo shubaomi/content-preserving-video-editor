@@ -15,6 +15,33 @@ The workflow owns preservation policy. Backends provide evidence or execution pr
 - Shift overlays to the output timeline and apply subtitles last.
 - Review waveforms and adjacent frames at every new cut boundary.
 
+## Tutorial continuity and retention
+
+When viewers are meant to follow a task, the full edit is a lesson, not a
+trailer. Keep most of the source, in teaching order, at normal operation speed.
+Treat setup as content if the viewer needs it (e.g. creating a task, choosing a
+folder or entering a prompt). Keep the real tool interface: the instruction,
+control and pointer, before-state, action, first visible response, explanation
+and verification. For mixed tutorial/product footage keep both the workspace
+and its output readable; a presenter inset, screenshot or recreation cannot
+replace the actual operation. Mask unrelated private regions locally. Prefer a
+landscape master if a vertical crop hides controls, and check phone legibility.
+
+Cut only verified idle middles, clear false starts or exact repeats within
+scope. Silence while typing, reading feedback, navigating or debugging is
+not idle. Check speech, pointer and picture before/after; leave a beat on both
+sides of a shortened wait, label it if needed, and never imply instant results.
+If the check is inconclusive, keep the passage. Existing deletion approval
+thresholds still apply. A sample approval settles treatment, not compression
+ratio. An optional short recap is a separate deliverable.
+
+Before export, compare source and edit durations, retained percentage and
+removed ranges/reasons; map each teaching step to its actual output time.
+If most source content is lost or a viewer cannot reproduce a step without
+guessing, restore it or obtain explicit approval for a condensed version.
+Verify the rendered joins, first/last interaction in each step and legibility
+of the real UI at target viewing size. Duration alone does not pass this gate.
+
 ## FunClip and FunASR
 
 Use as an optional Chinese backend when product hotwords, multiple speakers, emotion/audio-event labels, transcript-selected candidate ranges, or local browser review are valuable. Its result is a transcript or candidate EDL. Under `preserve` mode, never execute a deletion merely because FunClip proposed it.

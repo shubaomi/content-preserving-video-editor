@@ -229,6 +229,10 @@ the cached decision.
 - `preserve`: remove only setup footage, true silence, and exact repetition by
   default. Require confirmation for semantic deletion longer than 5 seconds or
   continuous removal longer than 15 seconds.
+- For a recorded tutorial, walkthrough or instructional product demo, default to
+  the [tutorial continuity and retention check](references/editing-backend-policy.md#tutorial-continuity-and-retention).
+  Approval of a short style sample does not authorize turning the full lesson
+  into a highlights story.
 - `polish_existing`: preserve the established picture and audio timeline. Add
   improvements incrementally; do not stack a second BGM or duplicate burned-in
   captions.
