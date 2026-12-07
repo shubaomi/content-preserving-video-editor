@@ -89,9 +89,9 @@ current project, then ask once for only the missing items in one compact batch:
    automatic delivery already includes the standard editor-neutral repair kit;
    do not ask the user to opt in to SRT/ASS/caption-free-candidate delivery.
 
-For every **full edit with a manual publishing package**, including local edits outside the Director CLI, apply the [four-platform copy and acceptance checklist](references/manual-publishing-copy.md) before calling delivery complete. The default copy destinations are WeChat Channels, Douyin, Xiaohongshu and X; an explicit project/user selection wins. This expands local text deliverables, not media exports or publication authority. Samples and video-only deliveries are exempt.
+For every **full edit with a manual publishing package**, including local edits outside the Director CLI, apply the [five-platform copy and acceptance checklist](references/manual-publishing-copy.md) before calling delivery complete. The default copy destinations are WeChat Channels, Douyin, Xiaohongshu, X and YouTube; an explicit project/user selection wins. This expands local text deliverables, not media exports or publication authority. Samples and video-only deliveries are exempt.
 
-Whenever writing or revising platform copy, even for a single post, use the [author-voice edit and platform read-through](references/manual-publishing-copy.md#作者口吻与分平台复读). Treat generated metadata as leads, not finished copy; do not require a new render or a four-file package for a copy-only request.
+Whenever writing or revising platform copy, even for a single post, use the [author-voice edit and platform read-through](references/manual-publishing-copy.md#作者口吻与分平台复读). Treat generated metadata as leads, not finished copy; do not require a new render or a full multi-platform package for a copy-only request.
 
 For series publishing copy, read the project's series and platform conventions first. If the author has fixed an opening sentence, start the **body** with it verbatim (not the short title); nothing, including a hook, precedes it. Follow the agreed paragraph order with scenes and questions from this episode. Verify the saved copy against the exact opener and approved topics before handoff. Keep the literal wording in the project's instructions, not in the shared Skill; do not transfer it to another platform or series without direction.
 
