@@ -155,8 +155,10 @@ Allow project-level `audio.sfx` and `audio.bgm` settings. Recommended defaults:
 - `bgm.enabled_by_default: true`, `optional: true`, preview volume `0.08–0.12` for speech video;
 - `bgm.asset: null` until the director's licensed-media resolver selects a local file;
 - `bgm.ducking.enabled: true`, with provider and parameters recorded;
-- `bgm.provider_chain`: ordered adapter mappings for media-use/HeyGen, MiniMax,
-  and local MusicGen after an approved local asset. Each provider declares
+- `bgm.provider_chain`: ordered command adapters after an approved local asset.
+  This is not a host plugin interface. Leave unrequested adapters disabled;
+  import [GPT Sound](bgm-provider-cascade.md) music via the authorized local asset.
+  Each command adapter declares
   `name`, `enabled`, command/output, and paid-call authorization when applicable;
 - `bgm.stop_after_first_success: true` to avoid unnecessary quota use;
 - original speech always has priority.
@@ -177,7 +179,9 @@ authorized asset that is enabled by default may be disabled only by an explicit
 project/user decision; otherwise final composition mixes it with
 `sidechaincompress`.
 
-Missing BGM must not fail the video. A missing or unmatched SFX cue for a
+Missing optional BGM must not fail the video. If music was explicitly required,
+an export without it is incomplete even if the CLI succeeds.
+A missing or unmatched SFX cue for a
 selected non-quiet event is blocking unless that event has an evidenced
 `intentionally_silent` decision.
 

@@ -1,43 +1,26 @@
-# BGM Provider Cascade
+# Sound 配乐、环境声与动作音效
 
-Resolve one instrumental music bed into a frozen local file. Provider differences stop at that boundary; the HyperFrames composition consumes only the normalized local asset and metadata.
+这是宿主创作与剪辑验收流程，不是新增 CLI 适配器。按[逐段导演](section-direction.md)决定声音的作用，沿用[授权与样片流程](director-preview-and-approval.md)和[混音交付合同](director-delivery-contracts.md)。不用另一个导演接管时间轴。
 
-## Order
+## 先听原片，再决定加什么
 
-1. Reuse an approved project or personal-profile BGM when its mood and license fit.
-2. Retrieve from HeyGen after OAuth/API authorization preflight.
-3. Generate with MiniMax `music-2.6` when a Token Plan or paid API key and matching host are configured.
-4. Generate locally with MusicGen only after dependency/download preflight and consent.
-5. Continue without BGM if every provider fails. BGM is optional and must never block the video.
+- 按剪后时间轴标出必须听清的原声、需要留白的位置和新增声音的用途。分清原片已有配乐、同期环境、界面提示与后期装饰。已有音乐先听、再测，不叠第二层；不能干净分离时不损伤人声换曲。指定保留原声、禁用某轨、不要旁白或完全静音分别执行。
+- **口播和访谈**：从一句话之前听到下一人接话，先保问题、语气、否定词、笑声与有意义的停顿。音乐可以只在引入、转折和收束出现。不要用音效替人表态、伪造现场反应，或拿音乐遮断句。
+- **教程和产品演示**：原有反馈可听清就不重复加。可给章节切换、对照揭示或已发生的关键操作做轻提示，不逐字逐点配声，不用成功音暗示尚未出现的结果。无声操作验证保持无声。
+- **故事讲解与画面插入**：用环境声或同一听觉线索衔接画面，给讲述留位置。把设计声记为后期演绎，不当作现场证据。对已剪片只改获准的部分。
 
-Stop after the first usable asset. Do not spend quota on all providers during a normal run. Generate alternatives only when the user asks to compare or rejects the current track.
+## 选择来源与生成
 
-## HeyGen
+1. 核对本次要求、项目开关、权利、隐私和费用。可沿用时优先复用合适且已获准的素材；要求全新时另做，不套用上期音轨。需要新配乐、环境声或拟音时默认使用宿主 Sound 的 `generate_audio`。只传必要的非私密声音描述，不发送原片、原声、逐字稿、身份或路径。剪辑授权不包含克隆、替换说话人或付费。
+2. 生成前读宿主 `audiogen:generate-audio` 指南。按剪后区间实测时长，将 `seconds` 取到 0.1 秒。在 `caption.description` 描述器乐配乐的速度、音色、情绪、密度、给人声留出的空间和自然尾音；可用 `sections` 提示段落起落。环境声与动作声分开，注明声源、材质、远近、动作次数、起音与余韵，排除音乐和人声。
+3. 先试最容易遮住原话的一段，复用合格结果。长片按段落留出剪接余量，避免硬循环。需要延续同一曲时，按插件的续接规则使用匹配的签名 `.dat` 和 `extend_audio`，确认返回的是新增部分才拼接，复听接点与尾音。
+4. Sound 不可用时，若用户要求生成声音，说明需要添加插件。可选轨缺失不阻断其余剪辑；明确要求的声音未完成时只标待补，不能报交付完成。禁止自动换服务、下载受保护的音乐、用代码作曲或用合成提示音冒充 Sound。其他生成工具仅在用户明确指定且范围、权利与成本允许时使用。
 
-- Prefer OAuth so usage follows the user's web subscription instead of an API wallet.
-- Retrieve by concrete mood and function, not vague genre alone.
-- Record plan, query, source duration, and local frozen path.
-- Do not trust a provider volume default when the source video already contains speech; apply the project speech-bed volume.
+每个版本只提交一次。遇到待处理、状态不明或文件缺失，依插件恢复指南查询原任务，不新建替代任务。原始 WAV 与配套签名 `.dat` 同名成对留在本地工程；记录任务标识、脱敏参数、授权依据、实际文件摘要和使用区间。不要保存临时签名链接，不将这些原件、回执或私人材料放入仓库或发布包。
 
-## MiniMax
+## 接回剪辑工程
 
-- Load `/minimax-multimodal-toolkit` and verify current official API documentation before integration because model names and quotas change.
-- China host: `https://api.minimaxi.com`; global host: `https://api.minimax.io`.
-- Token Plan Key and pay-as-you-go API Key are distinct. Never print either key.
-- Prefer `music-2.6` with `is_instrumental: true`, a required concrete `prompt`, non-streaming output, 44.1 kHz or 48 kHz, and MP3/WAV.
-- Download URL output immediately when used because signed URLs expire.
-- Record model, host region, prompt, duration, and quota source without recording the secret.
-
-## MusicGen
-
-- Use only when cloud retrieval/generation is unavailable or rejected.
-- Report the model download and expected CPU/GPU cost before installation.
-- Generate a short seed and crossfade-loop it for long videos; do not generate the entire long-form duration when a seamless bed suffices.
-
-## Normalize and mix
-
-- Freeze the chosen track inside the video project and register provenance.
-- Prepare a full-duration bed with clean fades and preferably crossfade-safe looping.
-- Preview speech videos around `0.08–0.12` volume.
-- Keep original audio at full priority and apply declared volume automation or export-time sidechain ducking.
-- Make BGM independently hideable in Studio and configurable off without removing source files.
+- 先解码核对各轨时长、声道和采样率。原件只读；需要换格式、裁切、淡入淡出时另存工作副本。按实听起音而非文件开头对齐剪后事件，必要时提前铺环境、让余音跨切。换剪点重算受影响的落点，不为卡拍挪动原话。
+- **配乐**：将核准的本地工作文件用现有 `audio.bgm.asset` 与 `audio.bgm.authorization` 绑定，核对实际选中哈希。计划里的 `approved_local` 是导入方式，不能替代真实 Sound 来源。现有 `provider_chain` 只执行已配置命令，不能调用宿主插件。运行前检查旧配置，禁止未授权的后备调用；不把插件名伪装成命令。
+- **音效**：在获准的本地混音流程中，按事件保留独立素材、用途、起点、时长、增益、摘要和静音理由，源人声、配乐、音效可分别开关。Director 的现有自动音效库不直接导入 Sound；不能覆盖生成库、冒用品牌变体、改写审核回执或把音效混进原声绕过校验。若所选路线不能接收独立音效，先留本地分轨和待接入说明，不默认切换工作流。
+- **验收**：按[声音验收](quality-gates.md#audio)对照原声与实际混音。样片未覆盖的部分在全片复核；记录听过的文件、时间窗、问题与处置。换曲、换音效或调整落点后，按原流程更新受影响的证据和审批。

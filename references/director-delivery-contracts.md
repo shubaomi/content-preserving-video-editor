@@ -1,5 +1,10 @@
 ## Audio, cover, and delivery
 
+Before adding music, ambience or effects, use the [GPT Sound workflow](bgm-provider-cascade.md)
+to distinguish existing audio from new layers. Follow the [audio gates](quality-gates.md#audio)
+on the actual mix. Generating a clip does not authorize its use, satisfy a
+required cue, or replace any project-specific sound registry.
+
 Keep speech dominant. Make BGM optional and enabled by default only when an
 authorized asset exists; duck it under narration and provide an off switch.
 Control how many motion events exist through semantic and pacing gates, then

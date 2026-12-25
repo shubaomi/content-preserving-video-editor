@@ -328,7 +328,20 @@ Apply the [whole-film section review](section-direction.md) to edits and generat
 - Preview BGM near `0.08–0.12` for speech video; keep SFX around `0.2–0.35` unless measured context requires less.
 - Duck BGM under narration for final export.
 - Check for clipping, abrupt music seams, duplicate audio nodes, and missing assets.
-- Verify audio with BGM on and off.
+- For [GPT Sound and other added layers](bgm-provider-cascade.md), verify source,
+  permission, selected file hash and use interval against the current edit.
+  Listen to the take, then compare the original-only edit with the mix at matched
+  speech levels. Toggle BGM and effects independently. Verify intended silence
+  as well as audible cues; never require extra sounds just to fill a gap.
+- Check speaker changes, quiet endings, fast passages, cuts and feedback sounds.
+  Reject masked words, pumping between breaths, doubled clicks, invented outcomes,
+  hiss, unintended vocals and chopped tails. Move, lower or remove a distracting
+  layer before changing a speaker's timing. Recheck the affected joins.
+- Listen to the mixed sample and the decoded final export, including the opening,
+  ending and sections outside the sample. Check stereo and phone-like mono;
+  record file, time ranges, playback method, issues and fixes. Distinguish mono
+  simulation from a device check. Meter readings alone do not pass listening QA.
+  Mark missing required layers or unverified listening as pending.
 - Require a `cue` or evidenced `intentionally_silent` decision for every
   non-quiet event. Enforce the configured coverage and unique-asset ratios,
   treating 100% as decision coverage while audible cue coverage follows the

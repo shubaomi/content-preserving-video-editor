@@ -4,6 +4,11 @@ This repository is the source of the preservation-first Director Skill. It
 coordinates video-use, HyperFrames, FFmpeg, optional providers, human approvals,
 QA, and one Universal MP4; it does not vendor or replace upstream Skills.
 
+For edits that need original music, ambience or effects, see the
+[GPT Sound workflow](references/bgm-provider-cascade.md) and
+[audio acceptance checks](references/quality-gates.md#audio). The host runs
+Sound separately; the standalone CLI does not invoke the plugin.
+
 The approved [camera-first editorial motion v3](references/motion-editorial-v3-runtime.md)
 adds default-off schema-15 integration for real-product and professional-software
 directions. Keeping the EDL unchanged needs no hook approval; inserting a real
