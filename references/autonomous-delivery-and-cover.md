@@ -13,6 +13,8 @@ In autonomous mode, produce one complete pre-publish package before asking for a
 
 Do not pause for routine choices such as card side, animation family, SFX family, visual density within profile limits, or which approved photo best fits a cover. Make the choice, validate it, and continue.
 
+When the project requests a standing manual-posting handoff, apply it after **each full edit**, including local editorial cuts outside the Director CLI, without asking again. Samples and explicit video-only deliveries are exempt. Put one verified upload master, recomposed covers for the target slots, separate paste-ready title/body/topics for each platform, and a short file-to-field guide in one episode-local folder. Check the master against the reviewed file by hash, open the cover variants at thumbnail size, and check field-specific copy. Keep raw media, clean alternatives, private evidence and working files outside. This is a local draft for review, not a portable release pack, platform draft, privacy clearance or permission to publish.
+
 ## Hard gates
 
 Ask only when continuation requires one of these:
