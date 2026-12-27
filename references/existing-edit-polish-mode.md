@@ -12,6 +12,12 @@ Current automation status: `implemented` for hard-caption/subtitle-stream detect
 - Keep the existing mix unless measurement finds speech masking, clipping, or a clear defect.
 - Create a new polish variant and retain direct comparison with the baseline.
 
+在既有剪辑单标明基版文件及完整 SHA-256、审看或批准状态、本次叙事目的、保留与改动区间（注明帧率及起止口径）。“同秒数”或“最新”不能决定基版。哈希不符、分支不明或目标冲突时停止套用，保留原件和现有批准记录。
+
+只换平台、外置封面或发布文字：沿用符合条件的同一母版和获准原画，核对交付文件与已审母版哈希；不重渲染、不转码，不把包装变动当成作品获批。烧录文字、内嵌封面或片内音画变化不属于只改包装。
+
+局部改动另存新版本；能安全复用时保留未改区间，核对复用段边界及时间戳，复看接点前后、字幕与音效落点、首尾和受影响的下游时间码。变更叙事目的、人物与因果、顺序、全局时基、画幅或全片混音，或影响无法限定时，整片重新审看；重审不等于重渲染。新版本不继承批准，不减免既有全片验收。未通过则撤下候选，恢复指向上次已核版本；无已核版本就留待审。
+
 ## Low-cost diagnostic first
 
 Before authoring, inspect metadata and sample frames. Determine, with explicit confidence:

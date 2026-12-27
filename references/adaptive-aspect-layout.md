@@ -46,3 +46,7 @@ At sample review and before delivery, compare the actual encoded frame with cont
 For a normal single-episode handoff targeting **WeChat Channels and Douyin**, deliver two cover files for three slots: one **3:4 portrait** shared by WeChat Channels and Douyin, and one **4:3 landscape** for Douyin. Point both portrait entries in the posting guide to the same file. Do not generate a spare 1:1 or 9:16 cover unless explicitly requested or required by an actual upload slot. This is a delivery default, not a platform restriction; honor different project or slot requirements. It does not change the video canvas or replace a collection cover.
 
 Recompose the selected design for each delivered ratio; check the title and key action at thumbnail size. When using an authorized personal portrait, preserve identity in both layouts. Do not stretch one export to fill the other.
+
+在现有选用清单逐槽记录平台、位置、比例、依据和结果。实际槽位优先于交付默认；没有该位置的可靠证据，写“项目默认，待实机核验”。不同平台或横竖位不可互证。视频画幅、封面画幅和列表裁切分别检查，不从成片比例推导封面。
+
+用入选原画按槽位重新构图，核对导出宽高、裁切预览和小图。主角及辨识动作、关键物件、标题和两端书名号均须完整可辨；正式题名及书名号写法与核定名称一致，宣传钩子可不同。标明模拟或实机；无实证不报实机通过。若有遮挡、错名或缺字，退回该槽位重排；共享同一图片时复查所有引用位，不改视频。
