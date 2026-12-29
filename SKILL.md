@@ -67,6 +67,8 @@ Profile or authorizes publishing. Do not enable the feature silently for old pro
 
 ## Start with one guided intake
 
+需要从网页产品、前端构建或现成演示环境自动连续操作录制、制作实操视频时，先按[离线实操与反馈取证](references/live-product-capture.md)分流。由本 Skill 负责实录和最终时间线；可将回执交给 ai-video-director 排讲解镜头。
+
 For a software product introduction without a recording, do not ask for a nonexistent MP4. The opt-in [real-interface pilot](references/software-product-demo-pilot.md) captures an authorized task and verifies its visible result. Its silent output is an **operation proof**, not a narrated promo. For a creative product sample, reuse that proof, authorized footage, or authorized stills explicitly presented as a state comparison, and follow [product motion and audio acceptance](references/product-motion-acceptance.md) with HyperFrames. Neither route adds a Director stage or authorizes a full render. A description alone supports a script/shot list, not proof of a working product. Existing recordings still go through the intake below.
 
 For creative product promos (not silent operation proofs), resolve overview versus feature spotlight and map the in-scope user tasks with the [shot and voice cards](assets/product-promo/shot-and-voice-cards.md) before locking choreography. Select, adapt, or skip a card according to the actual product, available evidence and voice; verify scope coverage against the exported sample under the product acceptance guide. Cards are editorial templates, not runtime recipes.
