@@ -1,6 +1,6 @@
 ---
 name: content-preserving-video-editor
-description: Preserve meaning while editing talking-head, interview, tutorial, screen recording, product-demo and previously edited footage. Use for 剪辑视频、剪样片或完整版、字幕校对、口播与访谈包装、录屏教程、产品宣传片、封面和多平台发布包, including real-interface demo planning without a recording, targeted revisions and final QA. Delegate timing to video-use and creative motion to HyperFrames. Do not publish.
+description: Preserve meaning while editing talking-head, interview, tutorial, screen recording, product-demo and previously edited footage. Use for 剪辑视频、剪样片或完整版、字幕校对、口播与访谈包装、录屏教程、Vibe Motion 动效剪辑、产品宣传片、封面和多平台发布包, including real-interface demo planning without a recording, targeted revisions and final QA. Delegate timing to video-use and creative motion to HyperFrames. Do not publish.
 ---
 
 # Content-Preserving Video Director
@@ -18,6 +18,8 @@ auditable pre-publish package.
 - **已有明确约定的独立本地工作流**：先核对项目、系列、授权范围和异常条件。只在该流程已独立获准时沿用其样片或直剪约定，仍做内部抽检、成片复核和约定交接。不把它当成 Director 的批准或失败时的绕行路径；未获准时按下方 Director 门禁执行。
 
 Before deciding a cut or generating shots, use the [editorial pass](references/section-direction.md) on the actual material. Resolve the strongest plausible misunderstanding, not just the most attractive frame. In the existing notes keep one compact decision: **what must survive → where it is proved → which treatment wins and why → what to replay in the export**. No new form for the user.
+
+做动效包装、参考片迁移或改善节奏和质感时，粗剪后、锁定语义与分镜前读 [Vibe Motion · 从原声到动作](references/vibe-motion.md)。先排听觉节奏和视线交接，再让关键段在样片与导出中接受对照复看。只剪错句、校字幕或打包时不主动加戏。
 
 ## Non-negotiable roles
 
