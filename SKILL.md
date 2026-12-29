@@ -19,7 +19,7 @@ auditable pre-publish package.
 
 Before deciding a cut or generating shots, use the [editorial pass](references/section-direction.md) on the actual material. Resolve the strongest plausible misunderstanding, not just the most attractive frame. In the existing notes keep one compact decision: **what must survive → where it is proved → which treatment wins and why → what to replay in the export**. No new form for the user.
 
-做动效包装、参考片迁移或改善节奏和质感时，粗剪后、锁定语义与分镜前读 [Vibe Motion · 从原声到动作](references/vibe-motion.md)。先排听觉节奏和视线交接，再让关键段在样片与导出中接受对照复看。只剪错句、校字幕或打包时不主动加戏。
+做动效包装、参考片迁移或改善节奏和质感时，粗剪后、锁定语义与分镜前读 [Vibe Motion · 从原声到动作](references/vibe-motion.md)。先找能证明观点的变化，再排声音与视线。录屏放大前按该文用 `focus_run.py` 试算同一操作和反馈能否同框。只剪错句、校字幕或打包时不主动加戏。
 
 ## Non-negotiable roles
 
