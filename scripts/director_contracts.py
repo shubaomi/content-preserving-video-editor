@@ -213,6 +213,22 @@ def write_json(path: Path, data: Any) -> None:
         temporary.unlink(missing_ok=True)
 
 
+def verified_burned_captions(root: Path, source_digest: str | None) -> bool:
+    """A soft track or pixel heuristic alone cannot survive a video/audio export."""
+    path = root / "burned-caption-review.json"
+    if not path.is_file():
+        return False
+    record = read_json(path)
+    if not (isinstance(record, dict) and source_digest
+            and record.get("source_sha256") == source_digest
+            and record.get("verification_status") == "verified"
+            and type(record.get("detected")) is bool
+            and all(isinstance(record.get(k), str) and record[k].strip()
+                    for k in ("reviewer", "evidence"))):
+        raise DirectorContractError("burned-caption review missing evidence or stale for this source")
+    return record["detected"]
+
+
 def sha256_file(path: Path) -> str:
     digest = hashlib.sha256()
     with path.open("rb") as handle:

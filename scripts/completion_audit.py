@@ -13,6 +13,7 @@ from audio_qa import validate as validate_audio_plan
 from brand_motion_playbook import validate_playbook
 from capability_registry import CAPABILITY_LEVELS, build_capability_inventory, build_toolchain_report
 from director_contracts import (
+    verified_burned_captions,
     REQUIRED_VISUAL_FIELDS,
     VISUAL_VOCABULARY,
     load_project_context,
@@ -342,6 +343,7 @@ def _technical_report_errors(report_path: Path, output: Path) -> list[str]:
 
 def _final_caption_delivery_errors(
     plan_path: Path, captions_path: Path, *, input_mode: str,
+    source_digest: str | None = None,
     caption_disabled: bool = False,
     caption_treatment_options: dict[str, Any] | None = None,
     caption_canvas: dict[str, Any] | None = None,
@@ -361,6 +363,16 @@ def _final_caption_delivery_errors(
         return [] if delivery.get("mode") == "disabled_by_project" else [
             "final compose caption delivery does not match the explicit disabled policy"
         ]
+    try:
+        burned = verified_burned_captions(plan_path.parent, source_digest)
+    except (OSError, ValueError):
+        return ["invalid or stale burned-caption review"]
+    if burned:
+        return [] if delivery.get("mode") == "preserve_verified_existing" else [
+            "verified burned-in captions must not be duplicated"
+        ]
+    if delivery.get("mode") == "preserve_verified_existing":
+        return ["preserved captions lack verified burned-in evidence"]
     if input_mode == "preserve" or (
         input_mode == "polish_existing" and delivery.get("mode") == "burned_in_last"
     ):
@@ -458,9 +470,7 @@ def _final_caption_delivery_errors(
         if not canonical_filter_bound:
             errors.append("final compose command lacks the canonical subtitles filter")
         return errors
-    if delivery.get("mode") not in {"preserve_verified_existing", "burned_in_last"}:
-        return ["polish-existing final compose lacks an explicit caption delivery decision"]
-    return []
+    return ["polish-existing final compose lacks an explicit caption delivery decision"]
 
 
 def _platform_report_errors(report_path: Path, output: Path, cover: Path) -> list[str]:
@@ -817,6 +827,7 @@ def build(
     caption_delivery_errors = _final_caption_delivery_errors(
         caption_delivery_plan, master_srt_path,
         input_mode=context.input_mode,
+        source_digest=(state.get("input_fingerprints", {}).get("source_video") or {}).get("sha256"),
         caption_disabled=project.get("editing", {}).get("caption_delivery") == "none",
         caption_treatment_options=(project.get("editing") or {}).get("caption_treatment"),
         caption_canvas=caption_canvas,

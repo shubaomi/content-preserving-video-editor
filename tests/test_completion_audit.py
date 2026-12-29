@@ -287,6 +287,32 @@ class CompletionAuditTests(unittest.TestCase):
             errors = _final_caption_delivery_errors(plan, captions, input_mode="preserve")
             self.assertTrue(any("argv" in error for error in errors), errors)
 
+    def test_preserved_caption_decision_needs_visible_burned_layer(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            plan = root / "final-compose-command.json"
+            plan.write_text(json.dumps({"caption_delivery": {"mode": "preserve_verified_existing"}}))
+            analysis = root / "input-mode-analysis.json"
+            for layer, valid in [
+                (None, False),
+                ({"subtitle_streams": [{"codec_name": "mov_text"}]}, False),
+                ({"burned_in": {"detected": True}}, False),
+                ({"burned_in": {"detected": True, "verification_status": "verified"}}, False),
+            ]:
+                if layer:
+                    analysis.write_text(json.dumps({"captions": layer}))
+                errors = _final_caption_delivery_errors(
+                    plan, root / "master.srt", input_mode="polish_existing")
+                self.assertEqual(errors == [], valid, layer)
+            (root / "burned-caption-review.json").write_text(json.dumps({
+                "detected": True, "verification_status": "verified", "source_sha256": "a"*64,
+                "reviewer": "fixture", "evidence": "captions visible"}))
+            for mode in ("preserve", "polish_existing"):
+                for digest in ("a"*64, "b"*64):
+                    errors = _final_caption_delivery_errors(
+                        plan, root / "master.srt", input_mode=mode, source_digest=digest)
+                    self.assertEqual(errors == [], digest == "a"*64)
+
     def test_polish_existing_burned_caption_cannot_bypass_canonical_delivery(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)

@@ -111,6 +111,53 @@ def validate_receipt(receipt: Mapping[str, Any]) -> list[str]:
     return errors
 
 
+def validate_window_only(receipt: Mapping[str, Any]) -> list[str]:
+    if (receipt.get("mode") != "baseline_window_only" or receipt.get("schema_version") != 1
+            or receipt.get("caption_source") != {}):
+        return ["invalid baseline window receipt"]
+    errors = []
+    for role in ("baseline", "candidate"):
+        row = receipt.get(role)
+        if not isinstance(row, Mapping) or row.get("full_decode") is not True:
+            return ["paired sample lacks decode evidence"]
+        for key in ("input", "output"):
+            if not isinstance(row.get(key), Mapping):
+                return ["missing paired sample artifact"]
+            errors.extend(_artifact_errors(row[key], f"{role} {key}"))
+    return errors
+
+
+def _probe_input(path: Path, runner: Runner) -> tuple[float, bool]:
+    result = runner(
+        ["ffprobe", "-v", "error", "-show_entries", "stream=codec_type:format=duration",
+         "-of", "json", str(path.resolve())],
+        check=True, capture_output=True, text=True, encoding="utf-8",
+    )
+    data = json.loads(result.stdout)
+    types = [stream["codec_type"] for stream in data["streams"]]
+    duration = float(data["format"]["duration"])
+    if types.count("video") != 1 or not math.isfinite(duration) or duration <= 0:
+        raise ValueError("invalid paired sample media")
+    return duration, "audio" in types
+
+
+def check_pair_inputs(baseline: Path, candidate: Path, window: Mapping[str, Any] | None,
+                      runner: Runner = subprocess.run) -> None:
+    full, original_sound = _probe_input(baseline, runner)
+    duration, sample_sound = _probe_input(candidate, runner)
+    if original_sound and not sample_sound:
+        raise ValueError("candidate lost the baseline audio track")
+    if window:
+        start, end = window["start"], window["end"]
+        if not (0 <= start < end and math.isfinite(end) and full + .1 >= end):
+            raise ValueError("full baseline does not cover sample window")
+        expected = end - start
+    else:
+        expected = full
+    if max(expected, duration) > 90.1 or not math.isclose(duration, expected, abs_tol=.1):
+        raise ValueError("sample exceeds review budget or durations differ; check the sample window")
+
+
 def _probe_duration(path: Path, runner: Runner) -> float:
     completed = runner(
         [
@@ -125,13 +172,40 @@ def _probe_duration(path: Path, runner: Runner) -> float:
 def _full_decode(path: Path, runner: Runner) -> None:
     runner(
         ["ffmpeg", "-v", "error", "-i", str(path.resolve()),
-         "-map", "0:v:0", "-map", "0:a:0", "-f", "null", "-"],
+         "-map", "0:v:0", "-map", "0:a:0?", "-f", "null", "-"],
         check=True, capture_output=True, text=True, encoding="utf-8",
     )
 
 
+def _seek(window: Mapping[str, Any]) -> list[str]:
+    return ["-ss", f"{window['start']:.6f}", "-t", f"{window['end']-window['start']:.6f}"]
+
+
+def validate_window(receipt: Mapping[str, Any], window: Mapping[str, Any] | None) -> list[str]:
+    if receipt.get("window") != window:
+        return ["sample window or timeline evidence changed"]
+    if window is None:
+        return []
+    baseline = receipt.get("baseline") or {}
+    if not isinstance(baseline, Mapping):
+        return ["invalid sample baseline"]
+    args = baseline.get("argv") or []
+    if (not isinstance(args, list) or args[5:10] != [*_seek(window), "-i"]
+            or args.count("-ss") != 1 or args.count("-t") != 1):
+        return ["sample baseline does not select the expected output window"]
+    for name in ("baseline", "candidate"):
+        try:
+            duration = float(receipt[name]["output"]["duration_seconds"])
+        except (KeyError, TypeError, ValueError):
+            return ["missing sample duration"]
+        if not math.isclose(duration, window["end"]-window["start"], abs_tol=0.1):
+            return [f"{name} duration does not match sample window"]
+    return []
+
+
 def _render_captioned(
-    source: Path, captions: Path, output: Path, *, runner: Runner,
+    source: Path, captions: Path | None, output: Path, *, runner: Runner,
+    window: Mapping[str, Any] | None = None,
 ) -> tuple[list[str], float]:
     source = source.resolve()
     output = output.resolve()
@@ -142,9 +216,10 @@ def _render_captioned(
     temporary.unlink(missing_ok=True)
     argv = [
         "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
-        "-i", str(source), "-vf", build_caption_filter(captions),
+        *(_seek(window) if window else []), "-i", str(source),
+        *(["-vf", build_caption_filter(captions)] if captions else []),
         "-map", "0:v:0", "-map", "0:a?", "-c:v", "libx264",
-        "-preset", "medium", "-crf", "18", "-c:a", "copy",
+        "-preset", "medium", "-crf", "18", "-c:a", "aac" if window else "copy",
         "-movflags", "+faststart", str(temporary),
     ]
     try:
@@ -162,10 +237,11 @@ def materialize_pair(
     *,
     baseline_input: Path,
     candidate_input: Path,
-    captions: Path,
+    captions: Path | None,
     baseline_output: Path,
     candidate_output: Path,
     receipt_path: Path,
+    window: Mapping[str, Any] | None = None,
     runner: Runner = subprocess.run,
 ) -> dict[str, Any]:
     inputs = {
@@ -176,22 +252,37 @@ def materialize_pair(
         "baseline": baseline_output.resolve(),
         "candidate": candidate_output.resolve(),
     }
-    captions = captions.resolve()
-    for label, path in {**inputs, "captions": captions}.items():
+    captions = captions.resolve() if captions else None
+    if not captions and (not window or inputs["candidate"] != outputs["candidate"]):
+        raise ValueError("uncaptioned review needs a window and the original sample candidate")
+    raw = {**inputs, **({"captions": captions} if captions else {})}
+    targets = [outputs["baseline"], receipt_path.resolve()]
+    if captions:
+        targets.append(outputs["candidate"])
+    if len(set(targets)) != len(targets) or set(targets).intersection(raw.values()):
+        raise ValueError("paired review cannot overwrite inputs or share outputs")
+    for label, path in raw.items():
         if not path.is_file():
             raise FileNotFoundError(f"sample caption {label} is missing: {path}")
 
+    check_pair_inputs(inputs["baseline"], inputs["candidate"], window, runner)
     rendered: dict[str, tuple[list[str], float]] = {}
     for role in ("baseline", "candidate"):
+        if role == "candidate" and not captions:
+            _full_decode(inputs[role], runner)
+            rendered[role] = ([], _probe_duration(inputs[role], runner))
+            continue
         rendered[role] = _render_captioned(
             inputs[role], captions, outputs[role], runner=runner,
+            window=window if role == "baseline" else None,
         )
 
-    caption_record = {"path": str(captions), "sha256": sha256_file(captions)}
+    caption_record = {"path": str(captions), "sha256": sha256_file(captions)} if captions else {}
     receipt: dict[str, Any] = {
         "schema_version": 1,
         "created_at": datetime.now(timezone.utc).isoformat(),
-        "mode": "burned_in_last_for_paired_review",
+        "mode": "burned_in_last_for_paired_review" if captions else "baseline_window_only",
+        "window": window,
         "caption_source": caption_record,
     }
     for role in ("baseline", "candidate"):
@@ -202,11 +293,12 @@ def materialize_pair(
                 "path": str(outputs[role]), "sha256": sha256_file(outputs[role]),
                 "duration_seconds": round(duration, 6),
             },
-            "caption_sha256": caption_record["sha256"],
+            "caption_sha256": caption_record.get("sha256"),
             "argv": argv,
             "full_decode": True,
         }
-    errors = validate_receipt(receipt)
+    errors = validate_receipt(receipt) if captions else []
+    errors.extend(validate_window(receipt, window))
     if errors:
         raise ValueError("; ".join(errors))
     receipt_path = receipt_path.resolve()

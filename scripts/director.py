@@ -75,6 +75,7 @@ import motion_editorial
 from editorial_projection import project_semantics
 from editorial_handoff import build_handoff as build_editorial_handoff
 from director_contracts import (
+    verified_burned_captions,
     STAGES,
     DirectorContractError,
     ProjectContext,
@@ -202,8 +203,10 @@ from semantic_confidence import build_candidate_report, validate_candidate_repor
 from review_dashboard import generate_dashboard
 from review_server import ReviewServerConfig, create_review_server
 from sample_caption_delivery import (
+    check_pair_inputs,
     materialize_pair as materialize_sample_caption_pair,
     validate_receipt as validate_sample_caption_receipt,
+    validate_window, validate_window_only,
 )
 from preference_learning import build_preference_candidates, write_preference_candidates
 from technical_qa import run_technical_qa, validate_report as validate_technical_report
@@ -795,6 +798,9 @@ class Director:
                 if timeline.get("status") == "complete" and self._caption_owner_inputs_changed():
                     self._invalidate_from(state, "video_use_timeline",
                                           "caption owner grouping/correction input changed")
+                if stages["sample_qa"].get("status") == "complete":
+                    if state.get("caption_review_sha256") != self._caption_review_sha256():
+                        self._invalidate_from(state, "sample_qa", "burned-caption evidence changed")
                 for name in STAGES:
                     row = stages[name]
                     if row.get("status") != "complete":
@@ -1311,33 +1317,22 @@ class Director:
     def sample_caption_receipt_path(self) -> Path:
         return self.root / "sample-qa" / "sample-caption-delivery.json"
 
+    def _caption_review_sha256(self) -> str | None:
+        path = self.root / "burned-caption-review.json"
+        return sha256_file(path) if path.is_file() else None
+
     def _sample_requires_caption_delivery(self) -> bool:
-        caption_treatment = ((self.project.get("editing") or {}).get("caption_treatment") or {})
-        semantic_caption_treatment = caption_treatment.get("enabled") is True
-        if (
-            self.project.get("motion_quality", {}).get("enabled") is not True
-            and not semantic_caption_treatment
-        ):
-            return False
         if self.project.get("editing", {}).get("caption_delivery") == "none":
             return False
-        analysis_path = self.root / "input-mode-analysis.json"
-        caption_analysis = {}
-        if analysis_path.is_file():
-            caption_analysis = read_json(analysis_path).get("captions") or {}
-        verified_burned = caption_analysis.get("burned_in") or {}
-        return not (
-            bool(caption_analysis.get("subtitle_streams"))
-            or (
-                verified_burned.get("detected") is True
-                and verified_burned.get("verification_status") == "verified"
-            )
-        )
+        return not verified_burned_captions(
+            self.root, self.state["input_fingerprints"]["source_video"]["sha256"])
 
     @property
     def sample_baseline_path(self) -> Path:
         if self._sample_requires_caption_delivery():
             return self.root / "review-media" / "baseline-captioned.mp4"
+        if self._sample_window():
+            return self.root / "review-media" / "baseline-window.mp4"
         return self.sample_baseline_raw_path
 
     @property
@@ -1346,40 +1341,57 @@ class Director:
             return self.root / "review-media" / "candidate-captioned.mp4"
         return self.sample_candidate_review_raw_path
 
+    def _sample_window(self) -> dict[str, Any] | None:
+        storyboard = self.sample_hyperframes_project / "storyboard.json"
+        if not storyboard.is_file():
+            return None
+        comp = read_json(storyboard).get("composition") or {}
+        if not any(key in comp for key in ("source_start", "source_end")):
+            return None
+        start, end = comp.get("source_start"), comp.get("source_end")
+        if (not all(type(t) in (int, float) and math.isfinite(t) for t in (start, end))
+                or not 0 <= start < end):
+            raise DirectorContractError("invalid sample caption window")
+        edl = self.video_use_dir / "edl.json"
+        return {"start": start, "end": end, "storyboard_sha256": sha256_file(storyboard),
+                "edl_sha256": sha256_file(edl) if edl.is_file() else None}
+
     def _caption_delivery_asset(self, *, scope: str) -> tuple[Path, list[Path]]:
         config = (self.project.get("editing") or {}).get("caption_treatment") or {}
         source_srt = self.video_use_dir / "master.srt"
-        if config.get("enabled") is not True:
-            return source_srt, [source_srt]
-        if config.get("mode") != "semantic_emphasis":
-            raise DirectorContractError("enabled caption treatment must use semantic_emphasis")
         if scope not in {"sample", "full"}:
             raise DirectorContractError("caption treatment scope is invalid")
+        semantic = config.get("enabled") is True
+        if semantic and config.get("mode") != "semantic_emphasis":
+            raise DirectorContractError("enabled caption treatment must use semantic_emphasis")
+        composition: dict[str, Any] = {}
+        if scope == "sample":
+            storyboard_path = self.sample_hyperframes_project / "storyboard.json"
+            if storyboard_path.is_file():
+                composition = read_json(storyboard_path).get("composition") or {}
+        window = self._sample_window() if scope == "sample" else None
+        if not semantic and not window:
+            return source_srt, [source_srt]
         brief = self.semantic_brief_path if scope == "sample" else self.full_semantic_brief_path
         captions_json = self.video_use_dir / "captions.json"
-        required = [source_srt, captions_json, brief, self.evidence_bundle_path]
+        required = [source_srt, captions_json]
+        if semantic:
+            required.extend([brief, self.evidence_bundle_path])
         missing = [str(path.resolve()) for path in required if not path.is_file()]
         if missing:
             raise DirectorContractError(
-                "semantic caption treatment inputs are missing: " + ", ".join(missing)
+                "caption delivery inputs are missing: " + ", ".join(missing)
             )
         output_dir = self.root / "caption-treatment" / scope
         caption_srt = source_srt
         caption_json = captions_json
         sample_authority_artifacts: list[Path] = []
-        composition: dict[str, Any] = {}
         if scope == "sample":
             source_start = 0.0
             source_end: float | None = None
-            storyboard_path = self.sample_hyperframes_project / "storyboard.json"
-            if storyboard_path.is_file():
-                composition = read_json(storyboard_path).get("composition") or {}
-                try:
-                    source_start = float(composition.get("source_start", 0.0))
-                    source_end = float(composition.get("source_end"))
-                except (TypeError, ValueError):
-                    source_end = None
-            if source_end is None:
+            if window:
+                source_start, source_end = window["start"], window["end"]
+            else:
                 try:
                     rows = read_json(captions_json).get("segments") or []
                     source_end = max(float(row.get("end", 0.0)) for row in rows)
@@ -1400,6 +1412,8 @@ class Director:
                 authorized_root=self.root,
             )
             sample_authority_artifacts = [caption_json, caption_srt]
+            if not semantic:
+                return caption_srt, [source_srt, captions_json, *sample_authority_artifacts]
         media = self._motion_source_media()
         if scope == "sample" and ("width" in composition or "height" in composition):
             if any(isinstance(composition.get(key), bool)
@@ -1423,15 +1437,23 @@ class Director:
         return output_ass, [source_srt, captions_json, brief, *sample_authority_artifacts,
                             output_plan, output_ass]
 
-    def _ensure_sample_caption_delivery(self) -> list[Path]:
-        if not self._sample_requires_caption_delivery():
-            return [self.sample_baseline_raw_path, self.sample_candidate_review_raw_path]
-
-        captions, caption_artifacts = self._caption_delivery_asset(scope="sample")
-        required = [self.sample_baseline_raw_path, self.sample_candidate_review_raw_path, captions]
+    def _ensure_sample_caption_delivery(self, *, sample_only: bool = False) -> list[Path]:
+        window = self._sample_window()
+        if window and not window["edl_sha256"]:
+            raise DirectorContractError("sample window requires the output timeline edl.json")
+        required = [self.sample_baseline_raw_path, self.sample_candidate_review_raw_path]
+        captions, caption_artifacts = None, []
+        if self._sample_requires_caption_delivery():
+            captions, caption_artifacts = self._caption_delivery_asset(scope="sample")
+            required.append(captions)
         missing = [str(path.resolve()) for path in required if not path.is_file()]
+        if not captions and not window:
+            if missing:
+                raise DirectorContractError("missing raw paired sample: " + ", ".join(missing))
+            check_pair_inputs(required[0], required[1], None)
+            return required
         expected_paths = {
-            "caption_source": captions.resolve(),
+            "caption_source": captions.resolve() if captions else None,
             "baseline_input": self.sample_baseline_raw_path.resolve(),
             "baseline_output": self.sample_baseline_path.resolve(),
             "candidate_input": self.sample_candidate_review_raw_path.resolve(),
@@ -1442,9 +1464,15 @@ class Director:
             if not self.sample_caption_receipt_path.is_file():
                 return ["sample caption delivery receipt is missing"]
             receipt = read_json(self.sample_caption_receipt_path)
-            errors = validate_sample_caption_receipt(receipt)
+            if not isinstance(receipt, dict):
+                return ["invalid paired review receipt"]
+            errors = (validate_sample_caption_receipt(receipt) if captions
+                      else validate_window_only(receipt))
+            if errors:
+                return errors
+            errors.extend(validate_window(receipt, window))
             observed = {
-                "caption_source": Path(str((receipt.get("caption_source") or {}).get("path") or "")).resolve(),
+                "caption_source": Path(receipt["caption_source"]["path"]).resolve() if captions else None,
                 "baseline_input": Path(str(((receipt.get("baseline") or {}).get("input") or {}).get("path") or "")).resolve(),
                 "baseline_output": Path(str(((receipt.get("baseline") or {}).get("output") or {}).get("path") or "")).resolve(),
                 "candidate_input": Path(str(((receipt.get("candidate") or {}).get("input") or {}).get("path") or "")).resolve(),
@@ -1455,7 +1483,7 @@ class Director:
             return errors
 
         errors = receipt_errors()
-        if not missing and errors and self.execute_external:
+        if not missing and errors and (sample_only or self.execute_external):
             materialize_sample_caption_pair(
                 baseline_input=self.sample_baseline_raw_path,
                 candidate_input=self.sample_candidate_review_raw_path,
@@ -1463,6 +1491,7 @@ class Director:
                 baseline_output=self.sample_baseline_path,
                 candidate_output=self.sample_candidate_path,
                 receipt_path=self.sample_caption_receipt_path,
+                window=window,
             )
             errors = receipt_errors()
         if missing or errors:
@@ -1470,10 +1499,11 @@ class Director:
             write_json(request_path, {
                 "schema_version": 1,
                 "owner": "director_ffmpeg",
-                "purpose": "apply the same output-timeline captions to both paired review media",
+                "purpose": "align paired sample media and apply required output-timeline captions",
+                "window": window,
                 "missing_inputs": missing,
                 "validation_errors": errors,
-                "caption_source": str(captions.resolve()),
+                "caption_source": str(captions.resolve()) if captions else None,
                 "baseline_input": str(self.sample_baseline_raw_path.resolve()),
                 "candidate_input": str(self.sample_candidate_review_raw_path.resolve()),
                 "expected_outputs": [
@@ -1481,11 +1511,12 @@ class Director:
                     str(self.sample_candidate_path.resolve()),
                     str(self.sample_caption_receipt_path.resolve()),
                 ],
-                "automatic_execution": "rerun with --execute-external",
+                "automatic_execution": "prepare-sample-review --project " + str(self.context.project_file),
             })
             self._action_required(
                 "sample_qa",
-                "A hash-bound captioned paired sample is required before creative review",
+                ("A hash-bound captioned paired sample is required before creative review"
+                 if captions else "A time-aligned paired sample is required before creative review"),
                 [{
                     "owner": "director_ffmpeg",
                     "request": str(request_path),
@@ -4788,6 +4819,7 @@ class Director:
         ):
             raise DirectorContractError("sample visual dynamics QA failed")
         report_path = self.root / "sample-qa" / "gate-report.json"
+        self.state["caption_review_sha256"] = self._caption_review_sha256()
         write_json(report_path, {
             "schema_version": 2, "passed": True,
             "storyboard": str(storyboard_path), "storyboard_sha256": sha256_file(storyboard_path),
@@ -4795,6 +4827,11 @@ class Director:
             "audio_plan": str(audio_plan_path), "audio_plan_sha256": sha256_file(audio_plan_path),
             "visual_dynamics": str(dynamics_path),
             "visual_dynamics_sha256": sha256_file(dynamics_path),
+            "caption_review_sha256": self.state["caption_review_sha256"],
+            "paired_review": [
+                {"path": str(path.resolve()), "sha256": sha256_file(path)}
+                for path in caption_review_artifacts
+            ],
             "motion_render_evidence": (
                 {"status": "pass", "artifact_count": len(motion_artifacts)}
                 if motion_quality_enabled else {"status": "disabled"}
@@ -5881,20 +5918,8 @@ class Director:
         caption_delivery: dict[str, Any]
         caption_asset = self.video_use_dir / "master.srt"
         caption_treatment_artifacts = [caption_asset]
-        analysis_path = self.root / "input-mode-analysis.json"
-        caption_analysis = {}
-        if analysis_path.is_file():
-            caption_analysis = read_json(analysis_path).get("captions") or {}
-        verified_burned = caption_analysis.get("burned_in") or {}
-        existing_caption_verified = bool(caption_analysis.get("subtitle_streams")) or (
-            verified_burned.get("detected") is True
-            and verified_burned.get("verification_status") == "verified"
-        )
         caption_disabled = self.project.get("editing", {}).get("caption_delivery") == "none"
-        burn_captions = (
-            not caption_disabled
-            and not existing_caption_verified
-        )
+        burn_captions = self._sample_requires_caption_delivery()
         caption_sync_closure_enabled = (
             ((self.project.get("editing") or {}).get("caption_sync_closure") or {})
             .get("enabled") is True
@@ -5940,9 +5965,7 @@ class Director:
             caption_filter = None
             caption_delivery = {
                 "mode": "preserve_verified_existing",
-                "reason": (
-                    "verified existing subtitle stream or burned captions"
-                ),
+                "reason": "verified existing burned-in captions",
             }
         bgm_value = bgm_config.get("asset")
         bgm_asset = Path(str(bgm_value)) if bgm_value else None
@@ -7560,6 +7583,11 @@ class Director:
             "delivery_qa": self.stage_delivery_qa,
         }
         for stage in STAGES:
+            if (stage == "sample_qa" and self.state["stages"][stage]["status"] == "complete"
+                    and self.state["stages"]["delivery_qa"]["status"] != "complete"):
+                gate = self.root / "sample-qa" / "gate-report.json"
+                if not gate.is_file() or not read_json(gate).get("paired_review"):
+                    self._invalidate_from(self.state, stage, "legacy sample lacks paired media evidence")
             if self.state["stages"][stage]["status"] == "complete":
                 if stage == until:
                     break
@@ -7997,6 +8025,8 @@ def parser() -> argparse.ArgumentParser:
     resume.add_argument("--execute-external", action="store_true")
     status = sub.add_parser("status", help="print current resumable state")
     status.add_argument("--project", required=True)
+    pair = sub.add_parser("prepare-sample-review", help="align only existing local review media")
+    pair.add_argument("--project", required=True)
     next_action = sub.add_parser("next", help="print only the current creator-facing next action")
     next_action.add_argument("--project", required=True)
     approve = sub.add_parser("approve-sample", help="approve the exact current sample evidence")
@@ -8070,6 +8100,12 @@ def _dispatch(args: argparse.Namespace) -> int:
     director = Director(Path(args.project),
                         approve_final_render=getattr(args, "approve_final_render", False) or deliver,
                         execute_external=getattr(args, "execute_external", False) or deliver)
+    if args.command == "prepare-sample-review":
+        if director.state["stages"]["sample_qa"]["status"] != "action_required":
+            raise DirectorContractError("first run sample QA and resolve missing inputs")
+        paths = director._ensure_sample_caption_delivery(sample_only=True)
+        print(json.dumps([str(path) for path in paths], ensure_ascii=False))
+        return 0
     if args.command == "status":
         print(json.dumps(director.state, ensure_ascii=False, indent=2))
         return 0

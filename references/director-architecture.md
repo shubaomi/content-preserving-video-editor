@@ -562,8 +562,8 @@ optional cover, CTA, and proof-event motion copy to the same promise/proof
 ledger. Missing surfaces, prohibited claims, stale proof, or mechanical
 cross-surface repetition blocks the enabled workflow.
 
-Before Motion Quality sample QA, the Director materializes the actual paired
-review media. If the source has no independently verified caption layer and
+Before sample approval, the Director materializes the actual paired
+review media. If the source has no independently verified burned-in layer and
 caption delivery is not disabled, `sample_caption_delivery.py` burns the same
 current caption asset into the raw video-use baseline and raw HyperFrames
 candidate. It writes both outputs to `work/director/review-media`, verifies a
@@ -571,9 +571,13 @@ full decode and duration alignment, and records exact inputs, outputs, caption
 hash, and FFmpeg command in `sample-qa/sample-caption-delivery.json`. The raw
 HyperFrames sample remains unchanged; derived MP4 files never enter the
 renderer project manifest. Without a current receipt, `sample_qa` becomes
-`action_required` unless external execution is explicitly enabled.
+`action_required`. For local preview only, use
+`prepare-sample-review --project PROJECT` as described in
+[paired review](director-preview-and-approval.md), not a full render switch.
 
-The caption asset is normally video-use `master.srt`. With explicit semantic
+The text authority is video-use `master.srt`. For bounded samples both
+plain and styled captions use the same rebased slice; only the full
+baseline needs a matching seek. With explicit semantic
 caption treatment, `caption_treatment.py` first proves `captions.json` exactly
 matches the current `master.srt` text, segmentation, and millisecond timing,
 then joins it to the current sample/full semantic brief, selects only exact

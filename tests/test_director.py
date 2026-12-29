@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -839,6 +841,9 @@ class DirectorTests(unittest.TestCase):
         director = Director(self.project)
         sample = director.sample_hyperframes_project
         sample.mkdir(parents=True, exist_ok=True)
+        director.video_use_dir.mkdir(parents=True, exist_ok=True)
+        director.sample_baseline_raw_path.write_bytes(b"baseline")
+        director.sample_candidate_raw_path.write_bytes(b"candidate")
         (sample / "storyboard.json").write_text(json.dumps({
             "renderer": "hyperframes", "events": [],
         }), encoding="utf-8")
@@ -848,7 +853,7 @@ class DirectorTests(unittest.TestCase):
         review.write_text(json.dumps({"verdict": "pass"}), encoding="utf-8")
 
         director._start("sample_qa")
-        with patch.object(director, "_validate_current_production_contract"):
+        with patch.object(director, "_validate_current_production_contract"), patch("director.check_pair_inputs"):
             with self.assertRaisesRegex(DirectorContractError, "Evidence-backed"):
                 director.stage_sample_qa()
 
@@ -1251,6 +1256,7 @@ class DirectorTests(unittest.TestCase):
 
     def test_sample_qa_writes_and_binds_visual_dynamics_report(self) -> None:
         director = Director(self.project)
+        director.project.setdefault("editing", {})["caption_delivery"] = "none"
         storyboard = director.sample_hyperframes_project / "storyboard.json"
         storyboard.parent.mkdir(parents=True, exist_ok=True)
         storyboard.write_text(json.dumps({
@@ -1277,8 +1283,10 @@ class DirectorTests(unittest.TestCase):
         }), encoding="utf-8")
         audio = director.sample_hyperframes_project / "audio-plan.json"
         audio.write_text(json.dumps({}), encoding="utf-8")
+        director.sample_baseline_raw_path.write_bytes(b"baseline")
+        director.sample_candidate_raw_path.write_bytes(b"candidate")
 
-        with patch("director.validate_aesthetic_review", return_value=[]), \
+        with patch("director.check_pair_inputs"), patch("director.validate_aesthetic_review", return_value=[]), \
                 patch("director.validate_audio_plan", return_value=[]):
             director._start("sample_qa")
             director.stage_sample_qa()
@@ -1287,6 +1295,9 @@ class DirectorTests(unittest.TestCase):
         gate = json.loads((director.root / "sample-qa" / "gate-report.json").read_text(encoding="utf-8"))
         self.assertTrue(dynamics.is_file())
         self.assertEqual(gate["visual_dynamics_sha256"], sha256_file(dynamics))
+        self.assertEqual([row["sha256"] for row in gate["paired_review"]],
+                         [sha256_file(director.sample_baseline_raw_path),
+                          sha256_file(director.sample_candidate_raw_path)])
         self.assertEqual(json.loads(dynamics.read_text(encoding="utf-8"))["status"], "pass")
         self.assertIn(
             str(snapshot.resolve()), director.state["stages"]["sample_qa"]["artifacts"],
@@ -2617,6 +2628,81 @@ class DirectorTests(unittest.TestCase):
             director.sample_hyperframes_project
         ))
 
+    def test_resume_rechecks_only_legacy_sample_and_downstream(self) -> None:
+        director = Director(self.project)
+        self._write_passing_sample_evidence(director)
+        for row in director.state["stages"].values():
+            row["status"] = "complete"
+        director.state["stages"]["delivery_qa"]["status"] = "pending"
+        with patch.object(director, "stage_sample_qa", side_effect=DirectorContractError("review pair")):
+            self.assertEqual(director.run(until="sample_qa"), 2)
+        self.assertEqual(director.state["stages"]["cover"]["status"], "complete")
+        self.assertEqual(director.state["stages"]["preview_approval"]["status"], "pending")
+        self.assertEqual(director.state["last_invalidation"]["from_stage"], "sample_qa")
+
+    def test_plain_sample_uses_output_window_not_opening_cues(self) -> None:
+        director = Director(self.project)
+        master = self._write_master_srt(director)
+        master.write_text(
+            "1\n00:00:00,000 --> 00:00:01,000\n开头\n\n"
+            "2\n00:01:29,000 --> 00:01:31,000\n中段\n\n"
+            "3\n00:01:31,500 --> 00:01:33,000\n末行\n", encoding="utf-8")
+        original_hash = sha256_file(master)
+        (director.video_use_dir / "captions.json").write_text(json.dumps({"segments": [
+            {"start": 0, "end": 1, "text": "开头"},
+            {"start": 89, "end": 91, "text": "中段"},
+            {"start": 91.5, "end": 93, "text": "末行"},
+        ]}), encoding="utf-8")
+        director.sample_hyperframes_project.mkdir(parents=True, exist_ok=True)
+        storyboard = director.sample_hyperframes_project / "storyboard.json"
+        storyboard.write_text(json.dumps({"composition": {"source_start": 90, "source_end": 92}}))
+        asset, artifacts = director._caption_delivery_asset(scope="sample")
+        self.assertTrue(director._sample_requires_caption_delivery())
+        self.assertIn(asset, artifacts)
+        self.assertEqual(asset.read_text(encoding="utf-8").strip(),
+                         "1\n00:00:00,000 --> 00:00:01,000\n中段\n\n"
+                         "2\n00:00:01,500 --> 00:00:02,000\n末行")
+        self.assertEqual(director._caption_delivery_asset(scope="full"), (master, [master]))
+        self.assertEqual(sha256_file(master), original_hash)
+        for start, end in [("bad", 92), (90, None), (True, 92), (90, 89)]:
+            storyboard.write_text(json.dumps({"composition": {"source_start": start, "source_end": end}}))
+            with self.assertRaisesRegex(DirectorContractError, "window"):
+                director._caption_delivery_asset(scope="sample")
+
+    @unittest.skipUnless(shutil.which("ffmpeg") and shutil.which("ffprobe"), "local media tools")
+    def test_sample_pair_seeks_full_baseline_only_and_rejects_stale_window(self) -> None:
+        director = Director(self.project)
+        project = director.sample_hyperframes_project
+        project.mkdir(parents=True, exist_ok=True)
+        master = self._write_master_srt(director)
+        master.write_text("1\n00:00:01,000 --> 00:00:02,000\nMiddle\n", encoding="utf-8")
+        (director.video_use_dir / "captions.json").write_text(json.dumps({
+            "segments": [{"start": 1, "end": 2, "text": "Middle"}]}))
+        edl = director.video_use_dir / "edl.json"
+        edl.write_text("{}")
+        (project / "storyboard.json").write_text(json.dumps({
+            "composition": {"source_start": 1, "source_end": 2}}))
+        for path, color in [(director.sample_baseline_raw_path,
+                              "color=red:s=160x90:r=24:d=1[a];color=blue:s=160x90:r=24:d=1[b];"
+                              "[a][b]concat=n=2:v=1:a=0"), (director.sample_candidate_raw_path,
+                              "color=blue:s=160x90:r=24:d=1")]:
+            subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", color,
+                            "-c:v", "libx264", str(path)], check=True)
+        baseline_hash = sha256_file(director.sample_baseline_raw_path)
+        for mode in ("auto", "none"):
+            director.project.setdefault("editing", {})["caption_delivery"] = mode
+            director._ensure_sample_caption_delivery(sample_only=True)
+            actual = subprocess.check_output([
+                "ffmpeg", "-v", "error", "-i", str(director.sample_baseline_path),
+                "-vf", "crop=8:8:0:0", "-frames:v", "1", "-pix_fmt", "rgb24", "-f", "rawvideo", "-"])
+            self.assertGreater(actual[2], 200)
+            self.assertLess(actual[0], 40)
+            self.assertEqual(sha256_file(director.sample_baseline_raw_path), baseline_hash)
+            director._ensure_sample_caption_delivery()
+            edl.write_text(json.dumps({"revision": mode}))
+            with self.assertRaises(DirectorContractError):
+                director._ensure_sample_caption_delivery()
+
     def test_semantic_caption_treatment_materializes_ass_from_current_brief(self) -> None:
         config = yaml.safe_load(self.project.read_text(encoding="utf-8"))
         config["editing"] = {"caption_delivery": "auto", "caption_treatment": {
@@ -2681,6 +2767,24 @@ class DirectorTests(unittest.TestCase):
 
     def test_polish_existing_without_verified_captions_still_burns_master_srt_last(self) -> None:
         director = Director(self.project)
+        analysis = director.root / "input-mode-analysis.json"
+        soft = {"subtitle_streams": [{"codec_name": "mov_text"}]}
+        analysis.write_text(json.dumps({"captions": soft}))
+        director.project["motion_quality"] = {"enabled": True}
+        self.assertTrue(director._sample_requires_caption_delivery())
+        director.project.setdefault("editing", {})["caption_delivery"] = "none"
+        self.assertFalse(director._sample_requires_caption_delivery())
+        director.project["editing"]["caption_delivery"] = "auto"
+        review = director.root / "burned-caption-review.json"
+        record = {"source_sha256": sha256_file(director.context.source_video),
+                  "detected": True, "verification_status": "verified",
+                  "reviewer": "fixture", "evidence": "visible on the test frames"}
+        review.write_text(json.dumps(record))
+        self.assertFalse(director._sample_requires_caption_delivery())
+        review.write_text(json.dumps(dict(record, source_sha256="old")))
+        with self.assertRaisesRegex(DirectorContractError, "stale"):
+            director._sample_requires_caption_delivery()
+        review.unlink()
         self._write_master_srt(director)
         motion = director.root / "render" / "full-hyperframes.mp4"
         motion.parent.mkdir(parents=True)
@@ -3025,6 +3129,8 @@ class DirectorTests(unittest.TestCase):
         }), encoding="utf-8")
 
         self.assertEqual(director.sample_candidate_review_raw_path, director.sample_candidate_raw_path)
+        self.assertEqual(director.sample_candidate_path.name, "candidate-captioned.mp4")
+        director.project.setdefault("editing", {})["caption_delivery"] = "none"
         self.assertEqual(director.sample_candidate_path, director.sample_candidate_raw_path)
 
     def test_creative_review_finds_safe_audition_files_for_colon_event_id(self) -> None:

@@ -14,7 +14,8 @@ auditable pre-publish package.
 - **只要分析、文案或局部修改**：只处理所问部分。读现有工程、已批准范围和最新素材；给可定位的判断或修改，不因此运行整片、生成新肖像或重做已确认段落。
 - **剪已有素材**：先检查录屏、同期人像和声音各自在哪条轨，谁是主画面，哪一段最容易剪断因果。不要把原始文件名、聊天摘要或项目引用当作实录证据。先走下方 intake，再按实际内容选择路线。
 - **补配乐、环境声或音效**：先听原片，按[GPT Sound 创作与混音](references/bgm-provider-cascade.md)决定哪些地方需要声音、哪些保留原声或留白。需要新生成时默认用宿主 Sound 插件，不自动换服务。验收以实际混音和导出文件为准。
-- **从零创作**：区分“要观众理解什么”和“声称实际做到了什么”。前者可以画示意，后者必须对应操作与结果。先定证据与脚本，再设计画面、旁白和声音，不用渲染补事实。
+- **没录片但要演示真实产品**：从实际界面取证，再排脚本、操作与反馈。示意可以解释原理，不能代替实测。纯原创、故事预告或独立图解优先交给可用的 `ai-video-director`，不为同一成片串联两个导演。
+- **实录中补一镜**：本 Skill 保留剪辑时间线，只委托缺的画面。给出输出帧率、插入帧、帧数、安全区与原声安排；核对返回镜头和交接单的哈希与区间，回放入点、落点、出点。解说、字幕与音效各保留一个来源；示意不冒充操作证据。
 - **已有明确约定的独立本地工作流**：先核对项目、系列、授权范围和异常条件。只在该流程已独立获准时沿用其样片或直剪约定，仍做内部抽检、成片复核和约定交接。不把它当成 Director 的批准或失败时的绕行路径；未获准时按下方 Director 门禁执行。
 
 Before deciding a cut or generating shots, use the [editorial pass](references/section-direction.md) on the actual material. Resolve the strongest plausible misunderstanding, not just the most attractive frame. In the existing notes keep one compact decision: **what must survive → where it is proved → which treatment wins and why → what to replay in the export**. No new form for the user.
@@ -107,7 +108,9 @@ Whenever writing or revising platform copy, even for a single post, use the [aut
 
 For series publishing copy, read the project's series and platform conventions first. If the author has fixed an opening sentence, start the **body** with it verbatim (not the short title); nothing, including a hook, precedes it. Follow the agreed paragraph order with scenes and questions from this episode. Verify the saved copy against the exact opener and approved topics before handoff. Keep the literal wording in the project's instructions, not in the shared Skill; do not transfer it to another platform or series without direction.
 
-For every Douyin post, write a standalone publishing title of **at most 20 characters** (our editorial cap, not a claim about every client). Count the exact copyable field, including spaces, punctuation, digits and Latin letters; check the saved recommendation and every alternative before handoff. If it is too long, keep the subject and main tension, move context to the body, rewrite and recount; never mechanically truncate. Set `content.douyin_title` (CLI: `--douyin-title`) if the project title is longer. Keep counts and field labels outside the title. This cap does not apply to the body, separate hashtags, cover text or WeChat Channels.
+For every Douyin post, write a standalone publishing title of **at most 20 characters** (our editorial cap, not a claim about every client). Count the exact copyable field, including spaces, punctuation, digits and Latin letters; check the saved recommendation and every alternative before handoff. If it is too long, keep the subject and main tension, move context to the body, rewrite and recount; never mechanically truncate. At project setup, set `content.douyin_title` (CLI: `--douyin-title`) if the project title is longer. Keep counts and field labels outside the title. This cap does not apply to the body, separate hashtags, cover text or WeChat Channels.
+
+交付后只改标题或正文：只改指定平台的独立文案及必要清单，遇手改先保留原稿、另存候选。不要回写 `project.yaml`、`publish-metadata.json` 或启动 Director。核对标题、时间节点与已验母版，确认母版、字幕和工程状态不变。片内标题、字幕或声音有误则回到对应制作环节，不用发布文案掩盖片内错误。
 
 For a Douyin series interview using this format, let the title carry this episode's concrete tension. Follow the series opener with one scene, the host's actual question and the author's perspective; a reader question should grow out of that scene. Close with the series byline, verified episode number and chapter title, then the agreed hashtags on their own line. Read title and opening together as one list preview: the second should add context, not repeat the hook. Do not substitute the WeChat Channels template.
 
@@ -208,6 +211,8 @@ install or update video-use, HyperFrames, media-use, OpenCut, or Remotion.
 The compatibility report must resolve all five required HyperFrames Skills
 individually; one base `hyperframes` directory is not evidence that core,
 creative, animation, and CLI contracts are present.
+
+配对审片缺成品时先看 [样片对齐与字幕](references/director-preview-and-approval.md)。仅在已有本地样片且获准制作审片文件时，用 `prepare-sample-review --project PROJECT` 处理两侧，重新跑到 `sample_qa` 后再看；不因此批准全片。
 
 Do not pass `--approve-final-render` or `--execute-external` until the 60–90
 second sample and its aesthetic QA have passed and the user has approved full

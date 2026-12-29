@@ -22,6 +22,9 @@ DEFAULT_MEDIA_MANIFEST = REPO_ROOT / "references" / "validation" / "six-media-ac
 IMPLEMENTATION_PATHS = (
     Path("scripts/current_golden_regression.py"),
     Path("scripts/director.py"),
+    Path("scripts/director_contracts.py"),
+    Path("scripts/caption_treatment.py"),
+    Path("scripts/sample_caption_delivery.py"),
     Path("scripts/project_config.py"),
     Path("scripts/delivery_readiness.py"),
     Path("scripts/capability_registry.py"),

@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "suite_version": "2026.08-p0p1p2",
-  "generated_at": "2026-10-13T12:43:17.521234+00:00",
+  "generated_at": "2026-12-29T04:36:46.839377+00:00",
   "status": "pass",
   "automated_evidence_boundary": "The suite verifies deterministic semantics, captions, technical frames, audio, geometry, and parity contracts. It does not approve aesthetics, identity likeness, or platform results.",
   "source": {
@@ -21,13 +21,16 @@
     "director_version": "2.6.0",
     "project_schema_version": 15,
     "implementation_sha256": {
-      "scripts/current_golden_regression.py": "d446185b2cfee27bd54b72f858b119148d30016757c7954a4116c333186a56e3",
-      "scripts/director.py": "42e9680af10bf274471b22520473238719ea6c5b38b2ec94a7a424556748ab6c",
+      "scripts/current_golden_regression.py": "0c2d28c3a3da9fd3d5073d1c8fe22504b543de2bfac2664b746b7cae08e3494a",
+      "scripts/director.py": "83c1dfebf5573b4b6170f0c689b4bbaa49276a4c363588e088a1818ad90a0a01",
+      "scripts/director_contracts.py": "39a2c1f6f13abd993ae0c4fce471135aeafb3517ff7af5844bf40e8c2455a830",
+      "scripts/caption_treatment.py": "9ac315f018d396bc8308112b799847b0f1045f05ef2a1d0cc897f66479f07ef8",
+      "scripts/sample_caption_delivery.py": "4f79a9ac6165ae3da6e634e6abc71a374dc75d66f164150e1254cdfc32f9dc96",
       "scripts/project_config.py": "7fa5bd40308ec04d2db7a5eeaa93fd7e574e191b724a151c14d0ffc21da31c64",
       "scripts/delivery_readiness.py": "4a409e9deb1abe2663dfb9e6145fc3334649197266bf072cd7c395349ab7d4ac",
       "scripts/capability_registry.py": "69ba757323777221f31a56aca1a575cb4a71661ffa583bc6b062f08dc6c8d300",
       "scripts/production_contract.py": "f7e751c990512530bf8aef1424d6ff26f97be284d4f7209a7b2b8ff4a00de3f3",
-      "scripts/completion_audit.py": "4450b68f45d036ebe9bed7bc08667aeed6e999b0d719d55a91cabf39a81bb5d5",
+      "scripts/completion_audit.py": "8b7827c64fc86fe40d247307a926e5703383cd66418e5c14d3a54043cfe4374b",
       "scripts/fixture_acceptance.py": "de36fdd4b468d739c7ef0be06d945f8ca1ca69de71075aca73d49e2ecbe532f5",
       "scripts/asr_router.py": "ce9bcc7bbfb12e985dbd9d45ac5f0ac7239dc11be69feed791f7c52704060fde",
       "scripts/semantic_confidence.py": "12f0126b6fa44e9821e930a1aa46f5c7644c5d36ec5a8761daa14657a1b49027",
@@ -55,7 +58,7 @@
       "scripts/build_motion_snapshot_plan.py": "14c7b3e627b98e8d99ac64d7af17c3c20323f45bceba8061112b3247d8fe9e3a",
       "references/motion-recipes-v1.json": "e0cc533c44db17824aca3c889154659e91d8729126b6470815b3fde381e45b44"
     },
-    "fixture_suite_sha256": "06dbe755248ce2b2ec9fde60adb2b87713a11b64a3329627c9eecdf9dd1885ba"
+    "fixture_suite_sha256": "56f8753f3643770e5be041a7bc56c280a55b153864391690f8f632f9d7c21ecd"
   },
   "cases": [
     {
@@ -551,5 +554,5 @@
       }
     }
   ],
-  "report_integrity_sha256": "2863c269d967237c11a5cf3bb5f4359d7136951a736f5c475c73c063b18fe8cc"
+  "report_integrity_sha256": "f72bec89c0a8346d89d9d0cb8e16cc2d07b70f96eab2bc3d9a2809f82bd9ba51"
 }

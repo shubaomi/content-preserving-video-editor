@@ -49,7 +49,7 @@ mixed output, and full decode. Missing, reordered, replaced, or stale cue bytes
 invalidate the review candidate. An `intentionally_silent`-only plan keeps the
 raw HyperFrames candidate and does not create a fictional mix.
 
-When captions are required and no existing caption layer is independently
+When captions are required and no existing burned-in layer is independently
 verified, do not review the raw HyperFrames `sample-preview.mp4`. Apply the same
 hash-bound caption asset to both baseline and candidate, write the two
 captioned review files under `work/director/review-media`, fully decode them,
@@ -66,11 +66,25 @@ the current semantic brief into a deterministic `master.ass` plus
 semantic anchors per phrase with bounded brand colors, weight, and 105–120%
 scale. For narrow portrait canvases it may add deterministic display-only ASS
 line breaks for long phrases; the authoritative text and timing do not change.
-For a sample beginning later than the source, the Director first derives a
+For any bounded sample, plain and styled alike, the Director first derives a
 hash-bound, source-faithful rebased `captions.sample.json` and `master.sample.srt`;
 it must never burn the full-source SRT directly onto the shorter review media.
-An explicitly enabled semantic treatment requires caption-last delivery for the
-sample even when optional motion-quality gates remain disabled.
+This applies even with Motion Quality off. The Storyboard's numeric
+`composition.source_start` and `source_end` are seconds on the **edited output**,
+not source timecodes. Bind the current EDL and Storyboard. Seek only the full
+`base-preview.mp4`; the candidate is already local to the window. Even with
+captions off, compare the same interval. Do not seek both sides or replace
+the full baseline. A same-length file is not proof: check the first and last
+action and the first complete spoken phrase on both sides.
+
+When sample QA requests a pair and both local inputs have been checked, use
+`python -B scripts/director.py prepare-sample-review --project PROJECT` with
+permission for local preview work. It prepares only the paired files, not a
+full render or approval. Resume through `sample_qa` and review those files.
+The gate binds the actual media, caption artifacts and receipt. Do not
+reuse an old approval after a changed sample or caption decision.
+
+For semantic emphasis:
 Each anchor must be an exact `approved_visible_copy`. Before rendering,
 `captions.json` must match `master.srt` text, segmentation, and millisecond
 timing; completion rebuilds the canonical ASS and plan byte-for-byte from
@@ -110,9 +124,23 @@ off for migrated projects, and records `delivery.required_assets`. Before
 `third_party` identity forbids HongRun face/IP assets, personal intro/outro, and
 first-person brand expression. `caption_delivery: none` is the only caption
 asset opt-out and must remain an explicit evidenced `not_applicable` decision.
-`polish_existing` is not proof that captions already exist: when analysis has
-not independently verified a subtitle stream or burned-caption layer, burn the
-current hash-bound video-use `master.srt` last. An audio plan is `asset_ready`
+`polish_existing` is not proof of visible captions. A selectable track is
+not mapped by the video/audio export. Check language, text and timing
+against the retained speech before applying the output-timeline captions
+last. If switchable subtitles are a requirement, stop: this path burns
+captions and must not claim to export a selectable track.
+
+Check suspected baked-in text on actual frames with player captions off.
+Never treat interface labels, an auto-detection or a soft track as proof.
+Record a verified visual decision separately in
+`work/director/burned-caption-review.json`: current original `source_sha256`,
+`verification_status` = `verified`, boolean `detected`, actual `reviewer` and
+nonempty `evidence` describing checked frames and coverage. Keep it separate
+from regenerated input analysis. Only a verified visible layer waives
+burn-in; confirm it survives cropping and overlays in the export. For
+partial coverage or unclear results, resolve before proceeding.
+
+An audio plan is `asset_ready`
 only after it validates against the Storyboard and its materialized cue/BGM
 files are hash-bound. Record unavailable optional BGM separately from an
 explicit disabled choice. A cover is blocking only when configured/produced or

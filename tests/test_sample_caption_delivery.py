@@ -4,6 +4,7 @@ import json
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 
@@ -14,11 +15,28 @@ from director_contracts import sha256_file  # noqa: E402
 from sample_caption_delivery import (  # noqa: E402
     _replace_with_retry,
     build_caption_filter,
+    materialize_pair,
     validate_receipt,
 )
 
 
 class SampleCaptionDeliveryTests(unittest.TestCase):
+    def test_invalid_pair_is_rejected_before_encoding(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            raw = [root / name for name in ("baseline.mp4", "sample.mp4", "sample.srt")]
+            for path in raw:
+                path.touch()
+            for probes in (((1800, True), (60, True)), ((1800, True), (1800, True)),
+                           ((60, True), (60, False))):
+                with self.subTest(probes=probes), patch("sample_caption_delivery._probe_input",
+                        side_effect=probes), patch("sample_caption_delivery._render_captioned") as render:
+                    with self.assertRaises(ValueError):
+                        materialize_pair(baseline_input=raw[0], candidate_input=raw[1],
+                                         captions=raw[2], baseline_output=root / "left.mp4",
+                                         candidate_output=root / "right.mp4", receipt_path=root / "receipt.json")
+                    render.assert_not_called()
+
     def test_receipt_validator_fails_closed_for_malformed_top_level(self) -> None:
         for malformed in ([], "bad", None):
             self.assertTrue(validate_receipt(malformed))
